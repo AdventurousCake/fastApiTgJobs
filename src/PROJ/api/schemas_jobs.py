@@ -45,12 +45,12 @@ class VacancyData(BaseModel):
         if user_image_url:
             return f'=image("{user_image_url}")'
 
-    # @field_validator("chat_id")
-    # @classmethod
-    # def val_chat_id(cls, value):
-    #     if value == 0:
-    #         raise ValueError("chat_id = 0")
-    #     return value
+    @field_validator("chat_id")
+    @classmethod
+    def val_chat_id(cls, value):
+        if value == 0:
+            raise ValueError("chat_id = 0")
+        return value
 
     @property
     def chat_username_PROP(self) -> str:
@@ -62,8 +62,7 @@ class VacancyData(BaseModel):
 
         # log.warning(f'{_INCLUDE_VALUES_SET=}\n'
         # f'Размерность include (len {len(_INCLUDE_VALUES_SET)}): A:{chr(len(_INCLUDE_VALUES_SET) + 96)}')
-
-        return super().model_dump(**kwargs, mode='json', include=_INCLUDE_VALUES_SET)
+        return self.model_dump(**kwargs, mode='json', include=_INCLUDE_VALUES_SET)
 
     # @computed_field
     # @cached_property

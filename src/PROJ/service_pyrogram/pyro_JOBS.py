@@ -70,7 +70,8 @@ class TelegramClient:
 
         async for message in self.client.get_chat_history(chat_id, limit=msg_limit):
             # pre filter + unique
-            if message.date.astimezone(timezone.utc) < MSG_MIN_DATE:
+            # if message.date.astimezone(timezone.utc) < MSG_MIN_DATE:
+            if message.date < MSG_MIN_DATE:
                 continue
 
             parsed_message = await MessageParser().parse_message(message, chat_info.username)
