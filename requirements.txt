@@ -15,7 +15,7 @@ rich~=15.0
 pytest>=8.1
 pytest_asyncio
 slowapi~=0.1
-sqladmin[full]~=0.24
+sqladmin[full]~=0.33
 requests~=2.32
 apscheduler~=3.11
 fastapi-cache2[redis]
