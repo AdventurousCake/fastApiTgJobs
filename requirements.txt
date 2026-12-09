@@ -1,5 +1,5 @@
 fastapi[all]==0.135
-fastapi-users[sqlalchemy]
+fastapi-users[sqlalchemy]~=15.0
 uvicorn[standard]~=0.46
 alembic~=1.20
 asyncpg~=0.29
@@ -12,7 +12,7 @@ jinja2
 beautifulsoup4
 plotly
 rich~=15.0
-pytest
+pytest>=8.1
 pytest_asyncio
 slowapi~=0.1
 sqladmin[full]~=0.24
