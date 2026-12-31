@@ -1,3 +1,4 @@
+import json
 import pathlib
 from datetime import timezone, datetime
 from pprint import pprint, pformat
@@ -14,6 +15,8 @@ from src.PROJ.core.config import GOOGLE_CREDENTIALS_JSON
 from src.PROJ.core.utils import time_counter
 
 ROOT_DIR = pathlib.Path(__file__).parent
+CREDENTIALS_PATH = ROOT_DIR / "credentials.json"
+
 TABLE_ID_KEY = "1r24jFrWTHo5QMoG2mc32B6t7yQ32QsJcIyXuhOl1_2A"
 DEFAULT_WORKSHEET_INDEX = 1  # from zero
 DEFAULT_WORKSHEET_NAME = 'PROD'
@@ -33,20 +36,27 @@ def setup_logging(level: int = logging.INFO) -> None:
 
 
 class GTable:
-    def __init__(self, spreadsheet_id: str, worksheet_index: int = None, from_file=False):
-        CREDENTIALS_PATH = ROOT_DIR / "credentials.json"
-
-        if from_file and CREDENTIALS_PATH.exists():
-            self.gc = gspread.service_account(filename=CREDENTIALS_PATH)
-        else:
-            try:
-                self.gc = gspread.service_account_from_dict(info=GOOGLE_CREDENTIALS_JSON)
-            except Exception as e:
-                log.error(e)
-                raise ValueError('Check credentials.json env string') from e
-
+    def __init__(self, spreadsheet_id: str, from_file: bool = False):
+        self.gc = self._authorize(from_file)
         self.sh: Spreadsheet = self.gc.open_by_key(spreadsheet_id)
         self.worksheet1: Worksheet = self.sh.sheet1
+        log.info("Opened spreadsheet %r", self.sh.title)
+
+    @staticmethod
+    def _authorize(from_file: bool) -> gspread.Client:
+        if from_file:
+            if CREDENTIALS_PATH.exists():
+                log.debug("Authorizing with %s", CREDENTIALS_PATH)
+                return gspread.service_account(filename=CREDENTIALS_PATH)
+            log.warning("%s not found, falling back to GOOGLE_CREDENTIALS_JSON", CREDENTIALS_PATH)
+
+        try:
+            info = GOOGLE_CREDENTIALS_JSON
+            if isinstance(info, str):
+                info = json.loads(info)
+            return gspread.service_account_from_dict(info)
+        except Exception as e:
+            raise ValueError("Invalid GOOGLE_CREDENTIALS_JSON") from e
 
     def _get_metadata(self):
         """returns numberFormat types"""
