@@ -6,7 +6,7 @@ import logging
 import gspread
 from gspread import Spreadsheet, Worksheet
 from gspread.exceptions import APIError
-from gspread.utils import ValueInputOption
+from gspread.utils import ValueInputOption, rowcol_to_a1
 from rich.logging import RichHandler
 
 from src.PROJ.api.schemas_jobs import VacancyData
@@ -19,10 +19,17 @@ DEFAULT_WORKSHEET_INDEX = 1  # from zero
 DEFAULT_WORKSHEET_NAME = 'PROD'
 FROZEN_HEADER_ROWS = 3
 
-FORMAT = "%(message)s"
-logging.basicConfig(
-    level="INFO", format=FORMAT, datefmt="[%X]", handlers=[RichHandler(markup=True)])  # RichHandler() # level="NOTSET"
-log = logging.getLogger("rich")
+log = logging.getLogger(__name__)
+
+def setup_logging(level: int = logging.INFO) -> None:
+    """Call once from the application entry point."""
+    logging.basicConfig(
+        level=level,
+        format="%(message)s",
+        datefmt="[%X]",
+        # markup=False: data containing [brackets] must not be parsed as Rich tags
+        handlers=[RichHandler(markup=False, rich_tracebacks=True)],
+    )
 
 
 class GTable:
@@ -40,14 +47,6 @@ class GTable:
 
         self.sh: Spreadsheet = self.gc.open_by_key(spreadsheet_id)
         self.worksheet1: Worksheet = self.sh.sheet1
-
-    @staticmethod
-    def _column_letter(number: int) -> str:
-        result = ""
-        while number:
-            number, remainder = divmod(number - 1, 26)
-            result = chr(65 + remainder) + result
-        return result
 
     def _get_metadata(self):
         """returns numberFormat types"""
@@ -102,7 +101,7 @@ class GTable:
         log.warning(f"[red] sh: {worksheet.title}: Deleted data range indexes {start_index}:{end_index}[/]",
                     extra={"markup": True})
 
-    def add_from_dataframe(self, dataframe):
+    def add_from_dataframe(self, dataframe) -> None:
         values = [dataframe.columns.tolist()] + dataframe.fillna("").values.tolist()
         self.worksheet1.update(
             range_name="A1",
@@ -175,7 +174,8 @@ class GTable:
 
         vacancies = [data_item.model_dump_to_sheet_dict() for data_item in vacancies]
         number_of_fields = len(vacancies[0].values()) + 1 # + loaded_at
-        end_column = self._column_letter(number_of_fields)
+        
+        end_column = rowcol_to_a1(1, number_of_fields).rstrip("1")  # last column letter
 
         prep_values = [list(d.values()) + [loaded_at] for d in vacancies]  # header_list = list(data[0].keys())
         rows_count = len(prep_values)
@@ -208,6 +208,8 @@ def g_table_main(data):
 
 
 if __name__ == '__main__':
+    setup_logging()
+
     gt = GTable(spreadsheet_id=TABLE_ID_KEY)
     pprint(gt.get_info(), sort_dicts=False)
     # gt.add_to_sheet()
